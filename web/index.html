@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.gold-api.com https://data.forexsb.com; object-src 'none'; base-uri 'none'; form-action 'none'"><title>金刻 · 黄金悬浮窗</title><link rel="stylesheet" href="style.css"></head><body data-view="quote">
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="bars" viewBox="0 0 32 32"><path fill="currentColor" d="M12 5h8l2.8 7.4H9.2zM5.2 15h8.5l2.8 8H2.4zm13.1 0h8.5l2.8 8H15.5z"/></symbol>
+<symbol id="ic-chart" viewBox="0 0 24 24"><path d="M5 5v14m7-17v18m7-13v15M3.5 8h3v6h-3zm7-3h3v7h-3zm7 6h3v5h-3z"/></symbol>
+<symbol id="ic-settings" viewBox="0 0 24 24"><path d="M3 7h10m4 0h4M3 17h3m4 0h11"/><circle cx="15" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></symbol>
+<symbol id="ic-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol></defs></svg>
+<main class="shell">
+<header><div class="brand" id="handle" title="拖动此处移动悬浮窗"><svg class="mark"><use href="#bars"/></svg><b>金刻</b><small>AURUM</small></div><nav><button class="icon" id="chartButton" aria-label="查看 K 线" title="查看 K 线"><svg><use href="#ic-chart"/></svg></button><button class="icon" id="settingsButton" aria-label="设置" title="设置"><svg><use href="#ic-settings"/></svg></button><button class="icon" id="back" hidden aria-label="返回报价" title="返回报价"><svg><use href="#ic-back"/></svg></button></nav></header>
+<section id="quote" aria-label="现货黄金报价">
+  <div id="pet" title="拖动小金块移动悬浮窗" aria-label="拖动小金块移动悬浮窗">
+    <svg viewBox="0 0 50 52" aria-hidden="true"><defs><linearGradient id="front" x2="0.25" y2="1"><stop stop-color="#ffe9a1"/><stop offset="1" stop-color="#edb447"/></linearGradient></defs>
+      <g stroke="#6d471e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#74491d" d="M12 39q-4 3-2 5 4 2 7-3m14-2q-1 5 2 5 4 0 4-5"/>
+        <path fill="url(#front)" d="m5 34 5-17 23 2 5 18-7 5-23-2q-4-1-3-6Z"/>
+        <path fill="#cf9032" d="m33 19 8-5 5 19q1 2-1 4l-12 5 2-6Z"/>
+        <path fill="#fff1af" d="m10 17 10-6 19 1 2 2-8 5Z"/>
+        <path d="m13 19 14 1" stroke="#fff5c6"/><path d="M18 32q2 3 5 0" fill="none"/>
+      </g><g fill="#442e21"><ellipse cx="14" cy="28.7" rx="1.6" ry="2.2"/><ellipse cx="26" cy="29.4" rx="1.6" ry="2.2"/></g>
+      <g fill="#df895f"><ellipse cx="10.5" cy="32" rx="2.3" ry="1.15"/><ellipse cx="29.3" cy="32.8" rx="2.3" ry="1.15"/></g>
+      <path fill="#fff1ad" stroke="#86632b" stroke-width=".8" d="M8 3q.4 5 4.5 5.5Q8.4 9 8 14q-.5-5-4.5-5.5Q7.5 8 8 3Z"/>
+    </svg>
+  </div>
+  <button id="quoteChart" title="查看 K 线"><span class="quote-meta"><b>现货黄金</b><span id="status" class="status">连接中</span></span>
+    <span class="price"><span id="sign">$</span><strong id="amount">—</strong><small id="unitLabel">/ 盎司</small></span></button>
+  <button class="icon pet-settings" id="petSettings" aria-label="设置" title="设置"><svg><use href="#ic-settings"/></svg></button>
+</section>
+<section id="chart" class="page detail" hidden><div class="view-title"><div><span class="kicker">PRICE HISTORY</span><h1>黄金走势</h1></div><span class="badge" id="historyUnit">USD / 盎司</span></div><div class="tabs periods" aria-label="K 线周期"><button data-period="D" aria-pressed="true">日 K</button><button data-period="W">周 K</button><button data-period="M">月 K</button></div>
+<div id="chartbox" tabindex="0" role="group" aria-label="K 线图，用左右方向键查看每根 K 线"><svg id="plot" role="img" aria-label="黄金蜡烛图" viewBox="0 0 360 130" preserveAspectRatio="none"></svg><div id="chartMsg" class="chart-msg">正在获取历史行情…</div></div><div class="date-row"><b id="barDate">—</b><span id="barMove"></span></div><div class="ohlc"><div><label>开盘</label><b id="open">—</b></div><div><label>最高</label><b id="high">—</b></div><div><label>最低</label><b id="low">—</b></div><div><label>收盘</label><b id="close">—</b></div></div><div class="chart-credit"><span>ForexSB · Dukascopy / UTC</span><button id="retry" hidden>重试</button></div><small id="historyTime" class="muted"></small></section>
+<section id="settings" class="page detail" hidden><div class="view-title"><div><span class="kicker">PREFERENCES</span><h1>悬浮窗设置</h1></div></div><h2>报价币种</h2><div class="tabs"><button data-currency="USD">美元 USD</button><button data-currency="CNY">人民币 CNY</button></div><h2>重量单位</h2><div class="tabs" role="group" aria-label="重量单位"><button data-unit="oz">金衡盎司 oz t</button><button data-unit="g">克 g</button></div><h2>金价刷新间隔</h2><div class="tabs"><button data-refresh="30">30 秒</button><button data-refresh="60">1 分钟</button><button data-refresh="120">2 分钟</button></div><div class="sources"><p><b>现货金价</b><span id="goldSource">Gold API</span></p><p><b>美元 / 人民币</b><span id="fxSource">—</span></p><small>1 金衡盎司 = 31.1034768 克。人民币按中行现汇买卖均价折算；历史 K 线固定为美元，跟随重量单位。</small></div><div class="settings-foot"><span>金刻 <i>/</i> AURUM 1.1</span><button id="exit">退出悬浮窗</button></div></section>
+</main><script src="market.js"></script><script src="app.js"></script></body></html>

@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'studio.aurum.floatquote'
+    compileSdk 36
+    defaultConfig { applicationId 'studio.aurum.floatquote'; minSdk 26; targetSdk 35; versionCode 2; versionName '1.1' }
+    sourceSets.main.assets.srcDirs = ['../../../web']
+}

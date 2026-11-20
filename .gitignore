@@ -1,0 +1,9 @@
+.DS_Store
+/build/
+/dist/
+**/bin/
+**/obj/
+**/.gradle/
+**/build/
+**/local.properties
+*.user
