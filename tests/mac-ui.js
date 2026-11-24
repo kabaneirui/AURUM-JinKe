@@ -33,4 +33,13 @@ await until(()=>innerWidth===390);check(fits(),'Chart overflow');
 click('#settingsButton');click('[data-unit=oz]');click('#back');q('#quote').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
 check(q('#historyUnit').textContent==='USD / 盎司' && near(num('#close'),Market.aggregate(cache('history').days,'M').at(-1).close),'Context menu / oz chart failed');
 click('#settingsButton');click('[data-unit=g]');click('#back');click('#quoteChart');await until(()=>innerWidth===390);
-return {quotes,charts,status:q('#status').textContent,source:q('#goldSource').textContent,exchange:q('#fxSource').textContent};
+click('[data-period=I]');await until(()=>q('#minuteDot'));
+check(q('#candles').hidden&&!q('#minutes').hidden&&fits(),'Intraday layout');
+const pts=cache('minutes').points, tail=pts[pts.length-1];
+check(q('#minutePlot path')&&near(num('#minutePrice'),tail.value/31.1034768),'Intraday latest price in grams');
+if(pts.length>1){q('#minuteBox').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));check(near(num('#minutePrice'),pts[pts.length-2].value/31.1034768),'Minute selection');}
+click('#settingsButton');click('[data-unit=oz]');click('#chartButton');
+check(q('#historyUnit').textContent==='USD / 盎司'&&near(num('#minutePrice'),pts[Math.max(0,pts.length-2)].value),'Intraday unit switch');
+click('[data-period=D]');check(q('#minutes').hidden&&q('#plot rect')&&!q('#candles').hidden,'Back to candles');
+click('[data-period=I]');q('#minuteBox').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));await sleep(200);
+return {quotes,charts,minuteCount:pts.length,status:q('#status').textContent,source:q('#goldSource').textContent,exchange:q('#fxSource').textContent};

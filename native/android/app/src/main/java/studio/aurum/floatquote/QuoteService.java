@@ -18,14 +18,14 @@ import java.util.concurrent.*;
 public class QuoteService extends Service {
     private static final String ORIGIN="https://aurum.local/", CHANNEL="gold_quote";
     private WindowManager wm; private WindowManager.LayoutParams lp; private WebView web;
-    private final Handler ui=new Handler(Looper.getMainLooper()); private final ExecutorService io=Executors.newSingleThreadExecutor();
+    private final Handler ui=new Handler(Looper.getMainLooper()); private final ExecutorService io=Executors.newFixedThreadPool(2);
     private String view="quote";private boolean dragging;private int left,top,quoteX,quoteY;private float downX,downY;
     @Override public IBinder onBind(Intent intent){return null;}
     @Override public int onStartCommand(Intent intent,int flags,int id){
         if(intent!=null&&"STOP".equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
         NotificationManager nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel(CHANNEL,"黄金悬浮窗",NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,QuoteService.class).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.aurum).setContentTitle("金刻 · 黄金悬浮窗").setContentText("长按报价查看 K 线").setOngoing(true).addAction(new Notification.Action.Builder(null,"关闭悬浮窗",stop).build()).build();startForeground(1,n);
+        Notification n=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.aurum).setContentTitle("金刻 · 黄金悬浮窗").setContentText("长按报价查看分时与 K 线").setOngoing(true).addAction(new Notification.Action.Builder(null,"关闭悬浮窗",stop).build()).build();startForeground(1,n);
         if(!Settings.canDrawOverlays(this)){stopSelf();return START_NOT_STICKY;}if(web==null){try{attach();}catch(RuntimeException e){stopSelf();}}return START_NOT_STICKY;
     }
     private int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
@@ -36,7 +36,7 @@ public class QuoteService extends Service {
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){String u=req.getUrl().toString();if(!u.startsWith(ORIGIN))return null;String file=u.substring(ORIGIN.length());
-                if(file.matches("index\\.html|app\\.js|market\\.js|style\\.css"))try{return new WebResourceResponse(file.endsWith("html")?"text/html":file.endsWith("js")?"application/javascript":"text/css","UTF-8",getAssets().open(file));}catch(IOException ignored){}
+                if(file.matches("index\\.html|app\\.js|market\\.js|intraday\\.js|style\\.css"))try{return new WebResourceResponse(file.endsWith("html")?"text/html":file.endsWith("js")?"application/javascript":"text/css","UTF-8",getAssets().open(file));}catch(IOException ignored){}
                 return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",null,null);}
         });
         web.addJavascriptInterface(new Object(){@JavascriptInterface public void postMessage(String payload){ui.post(()->message(payload));}},"AurumAndroid");
@@ -52,7 +52,8 @@ public class QuoteService extends Service {
     private void message(String payload){if(web==null)return;try{JSONObject msg=new JSONObject(payload);switch(msg.getString("type")){
         case "view":String next=msg.optString("view");if(next.matches("quote|chart|settings")){if(view.equals("quote")){quoteX=lp.x;quoteY=lp.y;}else if(next.equals("quote")){lp.x=quoteX;lp.y=quoteY;}view=next;fit();wm.updateViewLayout(web,lp);}break;
         case "exit":stopSelf();break;
-        case "fx":int id=msg.getInt("id");io.submit(()->{String html="";HttpURLConnection c=null;try{c=(HttpURLConnection)new URL("https://www.boc.cn/sourcedb/whpj/").openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null&&b.length()<500000)b.append(line).append('\n');html=b.toString();}}catch(IOException ignored){}finally{if(c!=null)c.disconnect();}String script="window.aurumFX("+id+","+JSONObject.quote(html)+")";ui.post(()->{if(web!=null)web.evaluateJavascript(script,null);});});break;
+        case "minutes":
+        case "fx":String url=msg.getString("type").equals("fx") ? "https://www.boc.cn/sourcedb/whpj/" : "https://stock2.finance.sina.com.cn/futures/api/openapi.php/GlobalFuturesService.getGlobalFuturesMinLine?symbol=XAU";int id=msg.getInt("id");io.submit(()->{String html="";HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder b=new StringBuilder();String line;while((line=r.readLine())!=null&&b.length()<500000)b.append(line).append('\n');html=b.toString();}}catch(IOException ignored){}finally{if(c!=null)c.disconnect();}String script="window.aurumReply("+id+","+JSONObject.quote(html)+")";ui.post(()->{if(web!=null)web.evaluateJavascript(script,null);});});break;
         }}catch(org.json.JSONException ignored){} }
     @Override public void onDestroy(){if(web!=null){if(web.isAttachedToWindow())wm.removeView(web);web.removeJavascriptInterface("AurumAndroid");web.destroy();web=null;}io.shutdownNow();stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
 }

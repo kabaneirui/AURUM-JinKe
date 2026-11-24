@@ -57,11 +57,12 @@
         self.compact=nextCompact;self.panel.hasShadow=!nextCompact;[self position:anchor size:size];
     }
     if([type isEqual:@"exit"])[NSApp terminate:nil];
-    if([type isEqual:@"fx"]&&[data[@"id"] isKindOfClass:NSNumber.class]){
-        NSURLRequest *req=[NSURLRequest requestWithURL:[NSURL URLWithString:@"https://www.boc.cn/sourcedb/whpj/"] cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:12];
+    if(([type isEqual:@"fx"] || [type isEqual:@"minutes"]) &&[data[@"id"] isKindOfClass:NSNumber.class]){
+        NSString *url=[type isEqual:@"fx"] ? @"https://www.boc.cn/sourcedb/whpj/" : @"https://stock2.finance.sina.com.cn/futures/api/openapi.php/GlobalFuturesService.getGlobalFuturesMinLine?symbol=XAU";
+        NSURLRequest *req=[NSURLRequest requestWithURL:[NSURL URLWithString:url] cachePolicy:NSURLRequestUseProtocolCachePolicy timeoutInterval:12];
         [[NSURLSession.sharedSession dataTaskWithRequest:req completionHandler:^(NSData *bytes,NSURLResponse *res,NSError *err){
             NSString *html=(!err && [(NSHTTPURLResponse *)res statusCode]==200)?[[NSString alloc] initWithData:bytes encoding:NSUTF8StringEncoding]:@"";
-            dispatch_async(dispatch_get_main_queue(),^{[self.web callAsyncJavaScript:@"window.aurumFX(id,html)" arguments:@{@"id":data[@"id"],@"html":html?:@""} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];});
+            dispatch_async(dispatch_get_main_queue(),^{[self.web callAsyncJavaScript:@"window.aurumReply(id,html)" arguments:@{@"id":data[@"id"],@"html":html?:@""} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];});
         }] resume];
     }
 }

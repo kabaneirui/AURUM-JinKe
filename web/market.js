@@ -31,6 +31,30 @@
     if (!m || !positive(buy) || !positive(sell) || buy > sell) throw Error('无效美元现汇牌价');
     return {value: (buy + sell) / 200, time: stamp(`${m[1]}-${m[2]}-${m[3]}T${m[4]}+08:00`)};
   }
+  // Sina XAU minLine_1d is one trading session, which may cross midnight.
+  // Only the first row has the four-field session header; use the full Beijing
+  // timestamp on every row, not the HH:mm alone or the machine's local date.
+  function intraday(raw) {
+    const rows = raw?.result?.data?.minLine_1d;
+    if (raw?.result?.status?.code !== 0 || !Array.isArray(rows) || !rows.length || rows.length > 2000) throw Error('无效分时响应');
+    const points = new Map();
+    for (const [i, row] of rows.entries()) {
+      const offset = i === 0 ? 4 : 0;
+      if (!Array.isArray(row) || row.length !== offset+6) continue;
+      const date = row[offset+5], value = Number(row[offset+1]);
+      if (typeof date !== 'string' || !/^\d{4}-\d\d-\d\d \d\d:\d\d:00$/.test(date) || date.slice(11,16) !== row[offset] || !positive(value)) continue;
+      const time = Date.parse(date.replace(' ', 'T')+'+08:00');
+      if (time > EPOCH && time <= Date.now()+60000) points.set(time, {time, value});
+    }
+    const ordered = [...points.values()].sort((a,b)=>a.time-b.time);
+    if (!validMinutes(ordered)) throw Error('无有效交易时段');
+    return ordered;
+  }
+  function validMinutes(p) {
+    return Array.isArray(p) && p.length > 0 && p.length <= 1441 &&
+      p.every((v,i)=>v && positive(v.value) && positive(v.time) && v.time % 60000 === 0 && v.time <= Date.now()+60000 && (!i || v.time > p[i-1].time)) &&
+      p[p.length-1].time - p[0].time <= DAY;
+  }
   function periodKey(t, period) {
     const day = Math.floor(t / DAY) * DAY;
     if (period === 'D') return day;
@@ -80,5 +104,5 @@
     if (!positive(multiplier)) return null;
     return usd * multiplier / (unit === 'g' ? GRAMS_PER_TROY_OUNCE : 1);
   }
-  return { DAY, gold, fx, periodKey, aggregate, decodeDays, convert, positive };
+  return { DAY, gold, fx, intraday, validMinutes, periodKey, aggregate, decodeDays, convert, positive };
 });

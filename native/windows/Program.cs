@@ -67,7 +67,8 @@ namespace Aurum {
                 case "view":var p=m["view"] as string;if(p=="chart"||p=="quote"||p=="settings"){var pos=Origin();if(page=="quote")quoteAnchor=pos;else if(p=="quote")pos=quoteAnchor;page=p;SizePage(pos);}break;
                 case "drag":ReleaseCapture();SendMessage(Hwnd,0xA1,(IntPtr)2,IntPtr.Zero);break;
                 case "exit":Close();break;
-                case "fx":if(!(m["id"] is int id))break;string html="";try{html=await client.GetStringAsync("https://www.boc.cn/sourcedb/whpj/");}catch(HttpRequestException){}catch(OperationCanceledException){} if(!closed && web.CoreWebView2!=null)await web.ExecuteScriptAsync("window.aurumFX("+id.ToString(CultureInfo.InvariantCulture)+","+json.Serialize(html)+")");break;
+                case "minutes":
+                case "fx":if(!(m["id"] is int id))break;string html="";try{html=await client.GetStringAsync((string)m["type"]=="fx" ? "https://www.boc.cn/sourcedb/whpj/" : "https://stock2.finance.sina.com.cn/futures/api/openapi.php/GlobalFuturesService.getGlobalFuturesMinLine?symbol=XAU");}catch(HttpRequestException){}catch(OperationCanceledException){} if(!closed && web.CoreWebView2!=null)await web.ExecuteScriptAsync("window.aurumReply("+id.ToString(CultureInfo.InvariantCulture)+","+json.Serialize(html)+")");break;
             }
         }
     }
